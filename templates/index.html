@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CrewAI Content Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
+</head>
+<body>
+    <header class="hero">
+        <div class="hero__content">
+            <p class="eyebrow">AI-powered research workflow</p>
+            <h1>CrewAI Content Studio</h1>
+            <p>Research, outline, write, review, and report on any topic with a coordinated agent team.</p>
+        </div>
+    </header>
+
+    <main class="layout">
+        <aside class="panel settings">
+            <h2>Settings</h2>
+            <form id="content-form">
+                <label for="model">LLM model</label>
+                <input id="model" name="model" type="text" value="{{ defaults.model }}" required>
+
+                <label for="word-count">Target article length</label>
+                <div class="range-row">
+                    <input id="word-count" name="word_count" type="range" min="500" max="2500" step="100"
+                           value="{{ defaults.word_count }}">
+                    <output id="word-count-output" for="word-count">{{ defaults.word_count }} words</output>
+                </div>
+
+                <div class="notice">Add your API key to <code>.env</code> before running the app.</div>
+            </form>
+        </aside>
+
+        <section class="panel content">
+            <div class="alert alert--error" role="alert" id="error-message" hidden></div>
+
+            <form action="{{ url_for('render_generate') }}" method="post" id="brief-form">
+                <input type="hidden" name="model" value="{{ defaults.model }}" id="shared-model">
+                <input type="hidden" name="word_count" value="{{ defaults.word_count }}" id="shared-word-count">
+
+                <label for="topic">What topic should the agents work on?</label>
+                <textarea id="topic" name="topic" rows="4" required
+                          placeholder="Impact of Artificial Intelligence in Healthcare">{{ defaults.topic }}</textarea>
+
+                <label for="audience">Target audience</label>
+                <input id="audience" name="audience" type="text" value="{{ defaults.audience }}" required>
+
+                <label for="tone">Writing tone</label>
+                <select id="tone" name="tone">
+                    {% for tone in tones %}
+                        <option value="{{ tone }}" {% if tone == defaults.tone %}selected{% endif %}>{{ tone }}</option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit" id="generate-button">
+                    <span>Run content team</span>
+                </button>
+            </form>
+
+            {% if errors %}
+                <div class="alert alert--error" role="alert" id="error-message">
+                    <strong>Unable to start the workflow.</strong>
+                    <ul>
+                        {% for error in errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            {% if result %}
+                <section class="result" aria-live="polite" id="result">
+                    <div class="success">Your content package is ready.</div>
+
+                    <div class="tabs" role="tablist" aria-label="Generated content">
+                        <button type="button" role="tab" aria-selected="true" aria-controls="article-panel"
+                                id="article-tab" data-tab="article-panel">Final article</button>
+                        <button type="button" role="tab" aria-selected="false" aria-controls="research-panel"
+                                id="research-tab" data-tab="research-panel">Research &amp; outline</button>
+                        <button type="button" role="tab" aria-selected="false" aria-controls="review-panel"
+                                id="review-tab" data-tab="review-panel">Quality review</button>
+                        <button type="button" role="tab" aria-selected="false" aria-controls="report-panel"
+                                id="report-tab" data-tab="report-panel">Final report</button>
+                    </div>
+
+                    <div class="tab-panel" id="article-panel" role="tabpanel" aria-labelledby="article-tab">
+                        <div class="panel-heading">
+                            <h2>Final article</h2>
+                            <button type="button" class="download-button" data-download="article">Download .md</button>
+                        </div>
+                        <pre class="markdown" id="article-output">{{ result.article }}</pre>
+                        <textarea hidden id="article">{{ result.article }}</textarea>
+                    </div>
+
+                    <div class="tab-panel" id="research-panel" role="tabpanel" aria-labelledby="research-tab" hidden>
+                        <h2>Research notes</h2>
+                        <pre class="markdown" id="research-output">{{ result.research }}</pre>
+                        <h2>Article outline</h2>
+                        <pre class="markdown" id="outline-output">{{ result.outline }}</pre>
+                    </div>
+
+                    <div class="tab-panel" id="review-panel" role="tabpanel" aria-labelledby="review-tab" hidden>
+                        <h2>Quality review</h2>
+                        <pre class="markdown" id="review-output">{{ result.review }}</pre>
+                    </div>
+
+                    <div class="tab-panel" id="report-panel" role="tabpanel" aria-labelledby="report-tab" hidden>
+                        <div class="panel-heading">
+                            <h2>Final report</h2>
+                            <button type="button" class="download-button" data-download="report">Download .md</button>
+                        </div>
+                        <pre class="markdown" id="report-output">{{ result.report }}</pre>
+                        <textarea hidden id="report">{{ result.report }}</textarea>
+                    </div>
+                </section>
+            {% endif %}
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', path='app.js') }}"></script>
+</body>
+</html>
