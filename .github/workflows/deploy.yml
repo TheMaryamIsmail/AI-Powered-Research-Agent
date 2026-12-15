@@ -1,0 +1,36 @@
+name: Approved deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_USER"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          tar --exclude=.git --exclude=.env -czf app.tar.gz .
+          scp app.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/crewai-content-platform.tar.gz"
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" '
+            mkdir -p ~/apps/crewai-content-platform &&
+            tar -xzf /tmp/crewai-content-platform.tar.gz -C ~/apps/crewai-content-platform &&
+            cd ~/apps/crewai-content-platform &&
+            python3 -m pip install -r requirements.txt
+          '
